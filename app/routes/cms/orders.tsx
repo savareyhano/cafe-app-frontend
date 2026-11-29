@@ -20,6 +20,7 @@ import { Segmented } from "~/components/segmented";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "~/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "~/components/ui/dropdown-menu";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "~/components/ui/empty";
 import { NativeSelect, NativeSelectOption } from "~/components/ui/native-select";
 import { Spinner } from "~/components/ui/spinner";
@@ -384,7 +385,7 @@ function OrderCard({
             Sudah diambil
           </Button>
         )}
-        {order.paidAt && !order.splitMode && <InvoiceButton order={order} />}
+        {order.paidAt && (order.splitMode ? <PartInvoiceMenu order={order} /> : <InvoiceButton order={order} />)}
       </div>
       {dialogs}
     </m.li>
@@ -623,13 +624,13 @@ function OrderDetail({ order, onMoved, inDialog }: { order: Order; onMoved: (sta
 }
 
 /** A quiet text button: the download icon alone wasn't clear enough. */
-function InvoiceButton({ order, part, className }: { order: Order; part?: OrderPart; className?: string }) {
+function InvoiceButton({ order, part, short }: { order: Order; part?: OrderPart; short?: boolean }) {
   const [busy, setBusy] = useState(false);
   return (
     <Button
       variant="ghost"
       size="sm"
-      className={cn("px-3", className)}
+      className="px-3"
       aria-label={`Unduh invoice ${part?.invoiceNumber ?? order.invoiceNumber}`}
       disabled={busy}
       onClick={async () => {
@@ -644,8 +645,52 @@ function InvoiceButton({ order, part, className }: { order: Order; part?: OrderP
       }}
     >
       {busy ? <Spinner label={false} /> : <Icon name="downloads" />}
-      {part ? "Invoice" : "Unduh invoice"}
+      {short ? "Invoice" : "Unduh invoice"}
     </Button>
+  );
+}
+
+/**
+ * "Unduh invoice" for a split order, in the same place as on a single order. Each paid part has its
+ * own invoice, so it opens a list of them; with only one, it downloads that one straight away.
+ */
+function PartInvoiceMenu({ order }: { order: Order }) {
+  const [busy, setBusy] = useState(false);
+  const paid = order.orderParts.filter((p) => p.paidAt);
+  if (paid.length === 0) return null;
+  if (paid.length === 1) return <InvoiceButton order={order} part={paid[0]} />;
+
+  const download = async (part: OrderPart) => {
+    setBusy(true);
+    try {
+      await (await import("~/lib/invoice")).downloadInvoice(order, part);
+    } catch (e) {
+      toast.error("Invoice gagal diunduh", { description: errorMessage(e) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="sm" className="px-3" disabled={busy}>
+          {busy ? <Spinner label={false} /> : <Icon name="downloads" />}
+          Unduh invoice
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {paid.map((p) => (
+          <DropdownMenuItem key={p.id} onSelect={() => download(p)}>
+            <Icon name="downloads" />
+            <span className="grid">
+              <span className="type-label-s">{partName(p)}</span>
+              <span className="type-body-xs text-ink-soft tabular-nums">{p.invoiceNumber}</span>
+            </span>
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -706,14 +751,10 @@ function CardParts({ order, busy, onTake }: { order: Order; busy: string | null;
             >
               <span className="truncate type-label-s">{partName(p)}</span>
               <span className="type-label-s tabular-nums">{rupiah(p.amount)}</span>
-              <span className={cn("flex items-center gap-1 type-label-xs", st.tone, !p.paidAt && "col-span-2")}>
+              <span className={cn("col-span-2 flex items-center gap-1 type-label-xs", st.tone)}>
                 <Icon name={st.icon} className="size-3.5" />
                 {st.text}
               </span>
-              {/* Each paid part has its own invoice, downloadable straight from the card */}
-              {p.paidAt && (
-                <InvoiceButton order={order} part={p} className="pointer-events-auto relative -my-1.5 h-7 justify-self-end px-2" />
-              )}
               {order.splitMode === "item" && <span className="col-span-2 type-body-xs text-ink-faint">{partSummary(order, p)}</span>}
               {take && (
                 <Button
@@ -760,7 +801,7 @@ function DetailParts({ order, busy, onTake }: { order: Order; busy: string | nul
               </span>
               <span className="type-label-s tabular-nums">{rupiah(p.amount)}</span>
               {p.paidAt ? (
-                <InvoiceButton order={order} part={p} />
+                <InvoiceButton order={order} part={p} short />
               ) : (
                 order.status === "pending" && (
                   <Button
