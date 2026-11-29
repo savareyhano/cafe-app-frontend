@@ -215,10 +215,13 @@ function Barista({ pose }: { pose?: "brew" | "serve" | "wave" | "rest" }) {
     <g className="cs-barista">
       <rect x={382} y={168} width={40} height={60} rx={16} fill={C.cup} />
       <rect x={388} y={180} width={28} height={48} rx={8} fill={C.accent} />
-      <circle cx={402} cy={150} r={16} fill="#C68B63" />
-      <path d="M390.69 138.69 A16 16 0 0 1 416.5 156.76 Q409 154 407 146 Q399 139 390.69 138.69Z" fill="#2A211B" />
-      <circle cx={394} cy={150} r={1.8} fill={PERSON.features} />
-      <path d="M391 158 q3 2 6 0" stroke={PERSON.features} strokeWidth={1.4} fill="none" strokeLinecap="round" />
+      {/* Brewing: the head turns to the machine and tips down to watch the cup fill */}
+      <g transform={pose === "brew" ? "rotate(10 402 150) translate(804 0) scale(-1 1)" : undefined}>
+        <circle cx={402} cy={150} r={16} fill="#C68B63" />
+        <path d="M390.69 138.69 A16 16 0 0 1 416.5 156.76 Q409 154 407 146 Q399 139 390.69 138.69Z" fill="#2A211B" />
+        <circle cx={394} cy={150} r={1.8} fill={PERSON.features} />
+        <path d="M391 158 q3 2 6 0" stroke={PERSON.features} strokeWidth={1.4} fill="none" strokeLinecap="round" />
+      </g>
       <g className={cn("cs-arm", pose && `cs-${pose}`)}>
         <rect x={381} y={176} width={10} height={40} rx={5} fill={C.cup} />
         <circle cx={386} cy={216} r={5.5} fill="#C68B63" />
