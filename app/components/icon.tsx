@@ -9,7 +9,7 @@ export const ICONS = [
   "expand-more", "food-menu", "food-ready", "freshly-made", "group", "hide", "image", "info",
   "light-theme", "location", "logout", "menu", "minus", "next", "notes", "overflow-vertical",
   "password", "plus", "print", "rating", "reset-password", "retry", "scan", "search", "show", "switch",
-  "time-left", "timeline-bar-chart", "transactions", "upward", "user", "volume-up", "wallet",
+  "time-left", "timeline-bar-chart", "transactions", "upward", "user", "volume-off", "volume-up", "wallet",
 ] as const;
 
 export type IconName = (typeof ICONS)[number];

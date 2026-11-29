@@ -623,13 +623,13 @@ function OrderDetail({ order, onMoved, inDialog }: { order: Order; onMoved: (sta
 }
 
 /** A quiet text button: the download icon alone wasn't clear enough. */
-function InvoiceButton({ order, part }: { order: Order; part?: OrderPart }) {
+function InvoiceButton({ order, part, className }: { order: Order; part?: OrderPart; className?: string }) {
   const [busy, setBusy] = useState(false);
   return (
     <Button
       variant="ghost"
       size="sm"
-      className="px-3"
+      className={cn("px-3", className)}
       aria-label={`Unduh invoice ${part?.invoiceNumber ?? order.invoiceNumber}`}
       disabled={busy}
       onClick={async () => {
@@ -706,10 +706,14 @@ function CardParts({ order, busy, onTake }: { order: Order; busy: string | null;
             >
               <span className="truncate type-label-s">{partName(p)}</span>
               <span className="type-label-s tabular-nums">{rupiah(p.amount)}</span>
-              <span className={cn("col-span-2 flex items-center gap-1 type-label-xs", st.tone)}>
+              <span className={cn("flex items-center gap-1 type-label-xs", st.tone, !p.paidAt && "col-span-2")}>
                 <Icon name={st.icon} className="size-3.5" />
                 {st.text}
               </span>
+              {/* Each paid part has its own invoice, downloadable straight from the card */}
+              {p.paidAt && (
+                <InvoiceButton order={order} part={p} className="pointer-events-auto relative -my-1.5 h-7 justify-self-end px-2" />
+              )}
               {order.splitMode === "item" && <span className="col-span-2 type-body-xs text-ink-faint">{partSummary(order, p)}</span>}
               {take && (
                 <Button

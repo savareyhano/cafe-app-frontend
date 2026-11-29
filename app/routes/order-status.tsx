@@ -303,6 +303,12 @@ function StatusHero({ order, sound }: { order: Order; sound: ReturnType<typeof u
             Silakan ambil pesanan Anda di konter dengan menyebutkan nama <b>{order.customerName}</b> atau nomor pesanan.
           </p>
           {sound.blocked && <SoundPrompt onEnable={sound.enable} />}
+          {sound.ringing && (
+            <Button variant="outline" size="sm" onClick={sound.stop}>
+              <Icon name="volume-off" />
+              Matikan alarm
+            </Button>
+          )}
         </div>
       )}
 
@@ -464,13 +470,32 @@ const NOTIFIED_KEY = "ready-notified";
 function useReadySound(order: Order | null) {
   const audio = useRef<HTMLAudioElement | null>(null);
   const [blocked, setBlocked] = useState(false);
+  const [ringing, setRinging] = useState(false);
+
+  // The alarm repeats until the customer acknowledges it: a tap anywhere, a key, or "Matikan alarm"
+  const ring = () => {
+    const a = audio.current;
+    if (!a) return;
+    a.loop = true;
+    a.muted = false;
+    a.currentTime = 0;
+    a.play().then(
+      () => (setRinging(true), setBlocked(false)),
+      () => setBlocked(true),
+    );
+  };
+  const stop = () => {
+    const a = audio.current;
+    if (a) (a.loop = false), a.pause(), (a.currentTime = 0);
+    setRinging(false);
+  };
 
   useEffect(() => {
     audio.current = new Audio("/sounds/alarm.mp3");
     audio.current.preload = "auto";
     const unlock = () => {
       const a = audio.current;
-      if (!a) return;
+      if (!a || !a.paused) return; // already ringing: that tap is the acknowledgement, handled below
       a.muted = true;
       a.play()
         .then(() => (a.pause(), (a.currentTime = 0), (a.muted = false), setBlocked(false)))
@@ -494,26 +519,38 @@ function useReadySound(order: Order | null) {
     if (notified.includes(id)) return;
     writeJson(NOTIFIED_KEY, [id, ...notified].slice(0, 20));
     navigator.vibrate?.([300, 150, 300]);
-    audio.current?.play().then(
-      () => setBlocked(false),
-      () => setBlocked(true),
-    );
+    ring();
   }, [id, status]);
+
+  // Stop once the order moves on (picked up, or the page shows another order)
+  useEffect(() => {
+    if (status !== "ready") stop();
+  }, [status, id]);
+
+  // While it rings, any tap or key press on the page silences it
+  useEffect(() => {
+    if (!ringing) return;
+    const silence = () => stop();
+    window.addEventListener("pointerdown", silence, { once: true });
+    window.addEventListener("keydown", silence, { once: true });
+    return () => (window.removeEventListener("pointerdown", silence), window.removeEventListener("keydown", silence));
+  }, [ringing]);
+
+  // Leaving the page ends the alarm too
+  useEffect(() => () => audio.current?.pause(), []);
 
   const enable = () => {
     const a = audio.current;
     if (!a) return;
-    const unlockOnly = status !== "ready"; // preparing: this tap only unlocks sound for later
+    if (status === "ready") return ring();
+    // preparing: this tap only unlocks sound for later
     a.currentTime = 0;
-    a.muted = unlockOnly;
+    a.muted = true;
     a.play().then(
-      () => {
-        setBlocked(false);
-        if (unlockOnly) (a.pause(), (a.muted = false));
-      },
+      () => (setBlocked(false), a.pause(), (a.muted = false)),
       () => ((a.muted = false), setBlocked(true)),
     );
   };
 
-  return { blocked, enable };
+  return { blocked, enable, ringing, stop };
 }
