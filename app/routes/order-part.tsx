@@ -137,7 +137,9 @@ function PartHero({ part, order }: { part: OrderPart; order: Order }) {
       if (part.paymentMethod === "cash") await api.setPartMethod(part.id, "cashless");
       const { part: ready } = await api.payPart(part.id);
       if (ready.paidAt) return;
-      const result = await openSnap(ready.snapToken, ready.redirectUrl, partPath(part.id));
+      const result = await openSnap(ready.snapToken, ready.redirectUrl, partPath(part.id), () =>
+        api.checkPartPayment(part.id).then((v) => !!v.part.paidAt),
+      );
       if (result !== "redirected") await api.checkPartPayment(part.id).catch(() => null);
     });
   const payCash = () => run("cash", () => api.setPartMethod(part.id, "cash"));

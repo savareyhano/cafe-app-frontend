@@ -939,7 +939,10 @@ function CheckoutSheet({
         setBusy('redirecting');
         // The open sheet traps focus and clicks, which would leave the Midtrans popup unusable
         onOpenChange(false);
-        const result = await openSnap(data.snapToken, data.redirectUrl, to);
+        // Split orders pay part 1 here; either way, the order's own check tells us when it's in
+        const result = await openSnap(data.snapToken, data.redirectUrl, to, () =>
+          api.checkOrderPayment(data.orderId).then((o) => !!(split ? o.orderParts[0]?.paidAt : o.paidAt)),
+        );
         if (result === 'redirected') return;
         // The webhook may still be on its way; ask Midtrans so the next page is already up to date
         await api.checkOrderPayment(data.orderId).catch(() => null);

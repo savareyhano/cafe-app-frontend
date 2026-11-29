@@ -90,6 +90,15 @@ export default function OrderStatusPage({ loaderData }: Route.ComponentProps) {
   const progress = splitProgress(order);
   // A split order gets an invoice per part, from the parts list
   const invoice = order.paidAt && !order.splitMode;
+  const unpaid = progress.count - progress.paid;
+  const parts = order.splitMode && (
+    <section className="grid bg-surface px-4 pt-4 md:mx-4 md:rounded-2xl" aria-labelledby="parts-title">
+      <h2 id="parts-title" className="type-label-m">
+        Bagian{order.status === "pending" && unpaid > 0 && <span className="text-warning-ink"> · {unpaid} belum dibayar</span>}
+      </h2>
+      <PartList order={order} share />
+    </section>
+  );
 
   return (
     <Frame table={order.tableNumber}>
@@ -126,6 +135,9 @@ export default function OrderStatusPage({ loaderData }: Route.ComponentProps) {
         )}
       </section>
 
+      {/* While parts are still unpaid, they're the next step, so they come straight after the status */}
+      {order.status === "pending" && parts}
+
       <section className="grid bg-surface px-4 md:mx-4 md:rounded-2xl" aria-label="Ringkasan">
         <InfoRow icon="location" title={CAFE_NAME} sub={CAFE_ADDRESS || `Meja ${order.tableNumber}`} />
         {order.splitMode ? (
@@ -155,14 +167,7 @@ export default function OrderStatusPage({ loaderData }: Route.ComponentProps) {
         </InfoRow>
       </section>
 
-      {order.splitMode && (
-        <section className="grid bg-surface px-4 pt-4 md:mx-4 md:rounded-2xl" aria-labelledby="parts-title">
-          <h2 id="parts-title" className="type-label-m">
-            Bagian
-          </h2>
-          <PartList order={order} share />
-        </section>
-      )}
+      {order.status !== "pending" && parts}
 
       <section className="bg-surface px-4 md:mx-4 md:rounded-2xl" aria-labelledby="items-title">
         <h2 id="items-title" className="sr-only">Daftar item</h2>
@@ -268,11 +273,14 @@ function StatusHero({ order, sound }: { order: Order; sound: ReturnType<typeof u
       )}
 
       {pending && order.splitMode && (
+        // Once the orderer's own part is paid, the next step is the others: say so, and point at them
         <>
-          <p className="type-label-l">Menunggu semua bagian dibayar</p>
+          <p className="type-label-l">
+            {order.orderParts.find((p) => p.no === 1)?.paidAt ? "Bagian Anda sudah dibayar" : "Menunggu semua bagian dibayar"}
+          </p>
           <p className="max-w-xs type-body-s text-ink-soft">
-            Pesanan mulai dibuat setelah {order.orderParts.length} bagian lunas. Bagikan tautan bagian ke teman Anda dari
-            daftar di bawah.
+            Tinggal {order.orderParts.filter((p) => !p.paidAt).length} bagian lagi. Pesanan mulai dibuat setelah semua
+            lunas: bagikan tautannya ke teman, atau buka bagiannya untuk membayar di sini.
           </p>
         </>
       )}
@@ -317,7 +325,9 @@ function ContinuePayment({ order }: { order: Order }) {
   const pay = async () => {
     setBusy(true);
     try {
-      const result = await openSnap(order.snapToken, order.redirectUrl, `/pesanan?order_id=${order.id}`);
+      const result = await openSnap(order.snapToken, order.redirectUrl, `/pesanan?order_id=${order.id}`, () =>
+        api.checkOrderPayment(order.id).then((o) => !!o.paidAt),
+      );
       if (result === "redirected") return;
       await api.checkOrderPayment(order.id).catch(() => null);
       revalidate();

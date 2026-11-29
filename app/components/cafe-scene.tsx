@@ -13,7 +13,7 @@ import { cn } from "~/lib/utils";
 
 const CYCLE = 12; // seconds, one customer's full trip
 const WALKS: [number, number][] = [
-  [0, 8], // off-screen → back of the queue
+  [0, 13], // off-screen → back of the queue
   [33, 41], // → middle
   [66, 74], // → counter
   [87, 100], // → step forward, then right along the front of the counter
@@ -21,7 +21,7 @@ const WALKS: [number, number][] = [
 // Every walk goes at about 100 units a second, so nobody hurries. The counter starts right beside the
 // front spot, so after the handover (86%) a customer first steps forward, onto the floor in front of
 // the counter (lower and a little larger), then walks right past it and fades out toward the seating.
-const STOPS = { off: -20, back: 80, middle: 165, counter: 262 };
+const STOPS = { off: -90, back: 80, middle: 165, counter: 262 };
 const FRONT = "translate(274px,322px) scale(1.04)";
 const AWAY = "translate(400px,322px) scale(1.04)";
 
@@ -41,7 +41,7 @@ const CSS = `
 .cs-scene[data-tone="band"]{--cs-wall:transparent;--cs-floor:rgb(255 255 255 / .07);--cs-panel:rgb(255 255 255 / .035);--cs-seam:rgb(255 255 255 / .1);--cs-accent:rgb(255 255 255 / .3);--cs-accentDeep:rgb(255 255 255 / .45);--cs-band:#141618;--cs-wood:rgb(255 255 255 / .22);--cs-woodDeep:rgb(255 255 255 / .14);--cs-ink:#141618;--cs-inkSoft:rgb(255 255 255 / .32);--cs-lamp:#F6D89C;--cs-glow:rgb(246 216 156 / .16);--cs-glass:rgb(255 255 255 / .06);--cs-cup:#FFFFFF;--cs-steam:rgb(255 255 255 / .55);}
 @keyframes cs-path{
   0%{transform:translate(${STOPS.off}px,300px)}
-  8%,33%{transform:translate(${STOPS.back}px,300px)}
+  13%,33%{transform:translate(${STOPS.back}px,300px)}
   41%,66%{transform:translate(${STOPS.middle}px,300px)}
   74%,87%{transform:translate(${STOPS.counter}px,300px)}
   91%{transform:${FRONT}}
@@ -279,18 +279,18 @@ export function CafeRoom({ className }: { className?: string }) {
   return (
     <div className={cn("cs-scene", className)} data-tone="band" aria-hidden>
       <style>{CSS}</style>
-      {/* Framed on the queue, counter and sign (room x 40–1000, down to just below the floor line),
-          cropped from the top so the people stay in view: tall panels also show the sign */}
-      <svg viewBox="40 60 960 760" preserveAspectRatio="xMidYMax slice" className="absolute inset-0 block size-full">
+      {/* The sign, shelf, queue and counter (room x 140–820, y 195–835) always show in full; any spare
+          space shows more of the room around them. Customers start far enough left to arrive unseen. */}
+      <svg viewBox="140 195 680 640" preserveAspectRatio="xMidYMid meet" className="absolute inset-0 block size-full">
         {/* Room: cream plaster, sage wainscot with panel seams, then the floor */}
-        <rect width={1440} height={900} fill={C.wall} />
-        <rect y={560} width={1440} height={200} fill={C.panel} />
-        <rect y={552} width={1440} height={10} fill={C.accent} />
-        {Array.from({ length: 12 }, (_, i) => (
-          <rect key={i} x={i * 120 + 16} y={584} width={88} height={150} rx={10} fill="none" stroke={C.seam} strokeWidth={3} />
+        <rect x={-400} width={2240} height={900} fill={C.wall} />
+        <rect x={-400} y={560} width={2240} height={200} fill={C.panel} />
+        <rect x={-400} y={552} width={2240} height={10} fill={C.accent} />
+        {Array.from({ length: 16 }, (_, i) => (
+          <rect key={i} x={(i - 4) * 120 + 16} y={584} width={88} height={150} rx={10} fill="none" stroke={C.seam} strokeWidth={3} />
         ))}
-        <rect y={760} width={1440} height={140} fill={C.floor} />
-        <rect y={760} width={1440} height={6} fill={C.seam} />
+        <rect x={-400} y={760} width={2240} height={140} fill={C.floor} />
+        <rect x={-400} y={760} width={2240} height={6} fill={C.seam} />
 
         {/* Windows */}
         {[90, 1160].map((x) => (

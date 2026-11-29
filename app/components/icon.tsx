@@ -6,9 +6,9 @@ export const ICONS = [
   "my-orders", "order-completion", "promo",
   "admin", "back", "bill", "block", "cancel", "cash", "copy", "correct", "cutlery-provided", "daily-needs",
   "dark-theme", "delete", "dish", "downloads", "downward", "edit", "error", "expand-less",
-  "expand-more", "food-menu", "food-ready", "freshly-made", "group", "image", "info",
+  "expand-more", "food-menu", "food-ready", "freshly-made", "group", "hide", "image", "info",
   "light-theme", "location", "logout", "menu", "minus", "next", "notes", "overflow-vertical",
-  "password", "plus", "print", "rating", "reset-password", "retry", "scan", "search", "switch",
+  "password", "plus", "print", "rating", "reset-password", "retry", "scan", "search", "show", "switch",
   "time-left", "timeline-bar-chart", "transactions", "upward", "user", "volume-up", "wallet",
 ] as const;
 

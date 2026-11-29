@@ -55,7 +55,7 @@ export default function Login() {
           <ModeToggle onBand className="ml-auto" />
         </div>
         {/* The café is drawn straight onto the band, edge to edge, fading into it top and bottom */}
-        <CafeRoom className="relative -mx-6 aspect-[2/1] overflow-hidden [mask-image:linear-gradient(to_bottom,transparent,black_12%,black_85%,transparent)] lg:-mx-10 lg:aspect-auto lg:flex-1" />
+        <CafeRoom className="relative -mx-6 aspect-[16/10] overflow-hidden [mask-image:linear-gradient(to_bottom,transparent,black_5%,black_95%,transparent)] lg:-mx-10 lg:aspect-auto lg:flex-1" />
         <div className="grid max-w-md gap-3">
           <h1 className="type-display-m leading-tight text-white">Konsol staf</h1>
           <p className="type-body-m text-white/85">
@@ -103,17 +103,19 @@ export default function Login() {
                       type={showPw ? "text" : "password"}
                       autoComplete="current-password"
                       aria-invalid={fieldState.invalid}
-                      className="pr-32"
+                      className="pr-14"
                     />
+                    {/* Open eye shows the password, closed eye hides it again */}
                     <Button
                       type="button"
                       variant="ghost"
-                      size="xs"
-                      className="absolute top-2 right-2 text-ink-soft"
+                      size="icon-sm"
+                      className="absolute top-1/2 right-1.5 -translate-y-1/2 text-ink-soft"
                       onClick={() => setShowPw((s) => !s)}
                       aria-pressed={showPw}
+                      aria-label={showPw ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
                     >
-                      {showPw ? "Sembunyikan" : "Tampilkan"}
+                      <Icon name={showPw ? "hide" : "show"} className="size-5" />
                     </Button>
                   </div>
                   {fieldState.invalid && <FieldError errors={[fieldState.error]} />}

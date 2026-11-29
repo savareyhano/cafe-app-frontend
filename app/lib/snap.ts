@@ -6,7 +6,7 @@ type SnapCallbacks = {
   onError: () => void;
   onClose: () => void;
 };
-type Snap = { pay: (token: string, callbacks: SnapCallbacks) => void };
+type Snap = { pay: (token: string, callbacks: SnapCallbacks) => void; hide: () => void };
 
 declare global {
   interface Window {
@@ -51,6 +51,8 @@ async function pageUnlocked() {
   }
 }
 
+const PAID_POLL_MS = 3000;
+
 const RETURN_KEY = "pay-return";
 
 /**
@@ -79,6 +81,7 @@ export const payReturn = {
 /**
  * Opens Midtrans Snap over the current page and resolves when the customer is done with it.
  * The result only tells the page to refresh; the payment webhook is what marks anything paid.
+ * With `isPaid`, the popup closes by itself within a few seconds of the payment going through.
  * If snap.js can't load (no client key, blocked, offline), it falls back to Midtrans's own page
  * and resolves "redirected"; `returnTo` is where the customer comes back to.
  */
@@ -86,21 +89,45 @@ export async function openSnap(
   token: string | null,
   redirectUrl: string | null,
   returnTo: string,
+  isPaid?: () => Promise<boolean>,
 ): Promise<"success" | "pending" | "error" | "closed" | "redirected"> {
   try {
     if (!token) throw new Error("No Snap token");
     const snap = await loadSnap();
     await pageUnlocked();
     return await new Promise((resolve) => {
+      let timer: ReturnType<typeof setInterval> | undefined;
+      let done = false;
+      const settle = (result: "success" | "pending" | "error" | "closed") => {
+        if (done) return;
+        done = true;
+        clearInterval(timer);
+        resolve(result);
+      };
       try {
         snap.pay(token, {
-          onSuccess: () => resolve("success"),
-          onPending: () => resolve("pending"),
-          onError: () => resolve("error"),
-          onClose: () => resolve("closed"),
+          onSuccess: () => settle("success"),
+          onPending: () => settle("pending"),
+          onError: () => settle("error"),
+          onClose: () => settle("closed"),
         });
       } catch {
-        resolve("error"); // e.g. a popup is already open
+        settle("error"); // e.g. a popup is already open
+        return;
+      }
+      // Snap notices a QRIS or e-wallet payment only through its own slow polling, so ask our backend
+      // (which asks Midtrans) every few seconds and close the popup the moment the money is in
+      if (isPaid) {
+        let checking = false;
+        timer = setInterval(async () => {
+          if (done || checking) return;
+          checking = true;
+          const paid = await isPaid().catch(() => false);
+          checking = false;
+          if (!paid || done) return;
+          settle("success");
+          snap.hide();
+        }, PAID_POLL_MS);
       }
     });
   } catch {
