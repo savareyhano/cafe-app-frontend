@@ -8,6 +8,7 @@ import { api, ApiError, errorMessage } from "~/lib/api";
 import { CAFE_NAME } from "~/lib/config";
 import { clearSession } from "~/lib/session";
 import { BrandMark } from "~/components/brand";
+import { CafeRoom } from "~/components/cafe-scene";
 import { Icon } from "~/components/icon";
 import { ModeToggle } from "~/components/mode-toggle";
 import { Button } from "~/components/ui/button";
@@ -53,6 +54,8 @@ export default function Login() {
           <span className="type-label-m">{CAFE_NAME}</span>
           <ModeToggle onBand className="ml-auto" />
         </div>
+        {/* The café is drawn straight onto the band, edge to edge, fading into it top and bottom */}
+        <CafeRoom className="relative -mx-6 aspect-[2/1] overflow-hidden [mask-image:linear-gradient(to_bottom,transparent,black_12%,black_85%,transparent)] lg:-mx-10 lg:aspect-auto lg:flex-1" />
         <div className="grid max-w-md gap-3">
           <h1 className="type-display-m leading-tight text-white">Konsol staf</h1>
           <p className="type-body-m text-white/85">

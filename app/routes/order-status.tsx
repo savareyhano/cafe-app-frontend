@@ -12,6 +12,7 @@ import { readJson, recentOrders, writeJson } from "~/lib/storage";
 import type { Order, OrderStatus } from "~/lib/types";
 import { cn } from "~/lib/utils";
 import { Icon, type IconName } from "~/components/icon";
+import { StatusScene, type StatusPose } from "~/components/cafe-scene";
 import { MenuThumb } from "~/components/menu-thumb";
 import { Frame, InfoRow, InvoiceButton, PartList, usePolling } from "~/components/order-view";
 import { RateUsDialog } from "~/components/rate-us-dialog";
@@ -210,6 +211,14 @@ const HERO: Record<OrderStatus, { icon: IconName; tone: string }> = {
   cancelled: { icon: "block", tone: "bg-danger-tint text-danger-ink" },
 };
 
+// The barista from the sign-in café, posed for where the order is; a cancelled order keeps its icon
+const SCENE_POSE: Partial<Record<OrderStatus, StatusPose>> = {
+  pending: "waiting",
+  preparing: "brewing",
+  ready: "ready",
+  completed: "done",
+};
+
 function StatusHero({ order, sound }: { order: Order; sound: ReturnType<typeof useReadySound> }) {
   const { icon, tone } = HERO[order.status];
   const pending = order.status === "pending";
@@ -218,20 +227,24 @@ function StatusHero({ order, sound }: { order: Order; sound: ReturnType<typeof u
 
   return (
     <div className="grid justify-items-center gap-3 text-center" aria-live="polite">
-      <span className={cn("grid size-20 place-items-center rounded-full transition-colors duration-[240ms] ease-out", tone)}>
-        {/* New status: the old icon fades out, the new one settles in from 85% */}
-        <AnimatePresence mode="wait" initial={false}>
-          <m.span
-            key={icon}
-            className="grid"
-            initial={{ opacity: 0, scale: 0.85 }}
-            animate={{ opacity: 1, scale: 1, transition: { duration: 0.24, ease: EASE_OUT } }}
-            exit={{ opacity: 0, transition: { duration: 0.12, ease: EASE_IN } }}
-          >
-            <Icon name={icon} className="size-9" />
-          </m.span>
-        </AnimatePresence>
-      </span>
+      {SCENE_POSE[order.status] ? (
+        <StatusScene pose={SCENE_POSE[order.status]!} className="w-full max-w-[17rem] ring-1 ring-border" />
+      ) : (
+        <span className={cn("grid size-20 place-items-center rounded-full transition-colors duration-[240ms] ease-out", tone)}>
+          {/* New status: the old icon fades out, the new one settles in from 85% */}
+          <AnimatePresence mode="wait" initial={false}>
+            <m.span
+              key={icon}
+              className="grid"
+              initial={{ opacity: 0, scale: 0.85 }}
+              animate={{ opacity: 1, scale: 1, transition: { duration: 0.24, ease: EASE_OUT } }}
+              exit={{ opacity: 0, transition: { duration: 0.12, ease: EASE_IN } }}
+            >
+              <Icon name={icon} className="size-9" />
+            </m.span>
+          </AnimatePresence>
+        </span>
+      )}
 
       {cashPending && (
         <>

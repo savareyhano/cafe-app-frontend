@@ -222,7 +222,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  /* The café scenes are the one exception: the owner wants them moving for everyone */
+  *:not(.cs-scene *), *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
