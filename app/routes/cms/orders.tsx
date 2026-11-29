@@ -20,7 +20,6 @@ import { Segmented } from "~/components/segmented";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "~/components/ui/dialog";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "~/components/ui/dropdown-menu";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "~/components/ui/empty";
 import { NativeSelect, NativeSelectOption } from "~/components/ui/native-select";
 import { Spinner } from "~/components/ui/spinner";
@@ -385,7 +384,7 @@ function OrderCard({
             Sudah diambil
           </Button>
         )}
-        {order.paidAt && (order.splitMode ? <PartInvoiceMenu order={order} /> : <InvoiceButton order={order} />)}
+        {order.paidAt && !order.splitMode && <InvoiceButton order={order} />}
       </div>
       {dialogs}
     </m.li>
@@ -624,13 +623,23 @@ function OrderDetail({ order, onMoved, inDialog }: { order: Order; onMoved: (sta
 }
 
 /** A quiet text button: the download icon alone wasn't clear enough. */
-function InvoiceButton({ order, part, short }: { order: Order; part?: OrderPart; short?: boolean }) {
+function InvoiceButton({
+  order,
+  part,
+  short,
+  className,
+}: {
+  order: Order;
+  part?: OrderPart;
+  short?: boolean;
+  className?: string;
+}) {
   const [busy, setBusy] = useState(false);
   return (
     <Button
       variant="ghost"
       size="sm"
-      className="px-3"
+      className={cn("px-3", className)}
       aria-label={`Unduh invoice ${part?.invoiceNumber ?? order.invoiceNumber}`}
       disabled={busy}
       onClick={async () => {
@@ -647,50 +656,6 @@ function InvoiceButton({ order, part, short }: { order: Order; part?: OrderPart;
       {busy ? <Spinner label={false} /> : <Icon name="downloads" />}
       {short ? "Invoice" : "Unduh invoice"}
     </Button>
-  );
-}
-
-/**
- * "Unduh invoice" for a split order, in the same place as on a single order. Each paid part has its
- * own invoice, so it opens a list of them; with only one, it downloads that one straight away.
- */
-function PartInvoiceMenu({ order }: { order: Order }) {
-  const [busy, setBusy] = useState(false);
-  const paid = order.orderParts.filter((p) => p.paidAt);
-  if (paid.length === 0) return null;
-  if (paid.length === 1) return <InvoiceButton order={order} part={paid[0]} />;
-
-  const download = async (part: OrderPart) => {
-    setBusy(true);
-    try {
-      await (await import("~/lib/invoice")).downloadInvoice(order, part);
-    } catch (e) {
-      toast.error("Invoice gagal diunduh", { description: errorMessage(e) });
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm" className="px-3" disabled={busy}>
-          {busy ? <Spinner label={false} /> : <Icon name="downloads" />}
-          Unduh invoice
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        {paid.map((p) => (
-          <DropdownMenuItem key={p.id} onSelect={() => download(p)}>
-            <Icon name="downloads" />
-            <span className="grid">
-              <span className="type-label-s">{partName(p)}</span>
-              <span className="type-body-xs text-ink-soft tabular-nums">{p.invoiceNumber}</span>
-            </span>
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
   );
 }
 
@@ -756,6 +721,10 @@ function CardParts({ order, busy, onTake }: { order: Order; busy: string | null;
                 {st.text}
               </span>
               {order.splitMode === "item" && <span className="col-span-2 type-body-xs text-ink-faint">{partSummary(order, p)}</span>}
+              {p.paidAt && (
+                // -ml-3 lines the icon up with the row's text; the card's click layer sits underneath
+                <InvoiceButton order={order} part={p} className="pointer-events-auto relative col-span-2 -ml-3 justify-self-start" />
+              )}
               {take && (
                 <Button
                   size="sm"
